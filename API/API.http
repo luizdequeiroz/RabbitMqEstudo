@@ -1,0 +1,24 @@
+@API_HostAddress = http://localhost:5187
+
+GET {{API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
+
+### Enviar mensagem para o RabbitMQ
+POST {{API_HostAddress}}/api/messages
+Content-Type: application/json
+Accept: application/json
+
+{
+  "text": "Mensagem enviada via API.http"
+}
+
+### Enviar mensagem para o RabbitMQ
+POST {{API_HostAddress}}/api/messages
+Content-Type: application/json
+Accept: application/json
+
+{
+  "text": "Mensagem consumida pelo background"
+}
