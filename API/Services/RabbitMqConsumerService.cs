@@ -1,8 +1,10 @@
 ﻿using API.Configuration;
+using API.Contracts;
 using Microsoft.Extensions.Options;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 using System.Text;
+using System.Text.Json;
 
 namespace API.Services;
 
@@ -27,7 +29,6 @@ public class RabbitMqConsumerService : BackgroundService, IRabbitMqConsumer
         _connection = factory.CreateConnectionAsync().GetAwaiter().GetResult();
         _channel = _connection.CreateChannelAsync().GetAwaiter().GetResult();
 
-        // garante que a fila existe
         _channel.QueueDeclareAsync(
             queue: _settings.QueueName,
             durable: true,
@@ -43,21 +44,36 @@ public class RabbitMqConsumerService : BackgroundService, IRabbitMqConsumer
         consumer.ReceivedAsync += async (ch, ea) =>
         {
             var body = ea.Body.ToArray();
-            var text = Encoding.UTF8.GetString(body);
+            var json = Encoding.UTF8.GetString(body);
 
-            Console.WriteLine($"[RabbitMqConsumer] Mensagem recebida: {text}");
+            try
+            {
+                // tenta desserializar como NewUserMessage
+                var userMessage = JsonSerializer.Deserialize<NewUserMessage>(json);
 
-            // confirma pro broker que processamos a mensagem
+                if (userMessage is not null)
+                {
+                    Console.WriteLine(
+                        $"[Consumer] NewUserMessage => Id={userMessage.Id}, Name={userMessage.Name}, Email={userMessage.Email}");
+                }
+                else
+                {
+                    Console.WriteLine($"[Consumer] JSON recebido (não é NewUserMessage): {json}");
+                }
+            }
+            catch (JsonException)
+            {
+                Console.WriteLine($"[Consumer] JSON inválido: {json}");
+            }
+
             await _channel.BasicAckAsync(ea.DeliveryTag, multiple: false);
         };
 
-        // registra o consumer na fila (modo "push") :contentReference[oaicite:0]{index=0}
         await _channel.BasicConsumeAsync(
             queue: _settings.QueueName,
             autoAck: false,
             consumer: consumer);
 
-        // mantém o serviço vivo até o cancelamento
         await Task.Delay(Timeout.Infinite, stoppingToken);
     }
 

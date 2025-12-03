@@ -2,12 +2,13 @@
 using Microsoft.Extensions.Options;
 using RabbitMQ.Client;
 using System.Text;
+using System.Text.Json;
 
 namespace API.Services;
 
 public interface IRabbitMqProducer
 {
-    Task PublishAsync(string message, CancellationToken cancellationToken = default);
+    Task PublishAsync<T>(T message, CancellationToken cancellationToken = default);
 }
 
 public class RabbitMqProducer : IRabbitMqProducer, IAsyncDisposable
@@ -25,16 +26,14 @@ public class RabbitMqProducer : IRabbitMqProducer, IAsyncDisposable
         var factory = new ConnectionFactory
         {
             HostName = settings.HostName,
-            Port     = settings.Port,
+            Port = settings.Port,
             UserName = settings.UserName,
             Password = settings.Password
         };
 
-        // API nova: conexão e canal assíncronos
         _connection = factory.CreateConnectionAsync().GetAwaiter().GetResult();
-        _channel    = _connection.CreateChannelAsync().GetAwaiter().GetResult();
+        _channel = _connection.CreateChannelAsync().GetAwaiter().GetResult();
 
-        // garante que a fila existe (durable)
         _channel.QueueDeclareAsync(
             queue: _queueName,
             durable: true,
@@ -43,15 +42,16 @@ public class RabbitMqProducer : IRabbitMqProducer, IAsyncDisposable
             arguments: null).GetAwaiter().GetResult();
     }
 
-    public async Task PublishAsync(string message, CancellationToken cancellationToken = default)
+    public async Task PublishAsync<T>(T message, CancellationToken cancellationToken = default)
     {
-        var body = Encoding.UTF8.GetBytes(message);
+        // serializa qualquer tipo em JSON
+        var json = JsonSerializer.Serialize(message);
+        var body = Encoding.UTF8.GetBytes(json);
 
-        // v7: não existe mais CreateBasicProperties(); usa BasicProperties direto
         var properties = new BasicProperties
         {
-            ContentType  = "text/plain",
-            DeliveryMode = DeliveryModes.Persistent // 2 = persistente (equivalente ao Persistent = true)
+            ContentType = "application/json",
+            DeliveryMode = DeliveryModes.Persistent // persistente
         };
 
         await _channel.BasicPublishAsync(

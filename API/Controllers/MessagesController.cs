@@ -1,5 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using API.Contracts;
 using API.Services;
+using Microsoft.AspNetCore.Mvc;
 
 namespace API.Controllers;
 
@@ -24,8 +25,16 @@ public class MessagesController : ControllerBase
             return BadRequest("Text não pode ser vazio.");
         }
 
-        _producer.PublishAsync(request.Text);
+        _producer.PublishAsync(request);
 
         return Accepted(new { request.Text });
+    }
+
+    [HttpPost("user")]
+    public async Task<IActionResult> SendUser([FromBody] NewUserMessage message)
+    {
+        await _producer.PublishAsync(message);
+
+        return Accepted(message);
     }
 }
