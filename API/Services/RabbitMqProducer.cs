@@ -44,14 +44,13 @@ public class RabbitMqProducer : IRabbitMqProducer, IAsyncDisposable
 
     public async Task PublishAsync<T>(T message, CancellationToken cancellationToken = default)
     {
-        // serializa qualquer tipo em JSON
         var json = JsonSerializer.Serialize(message);
         var body = Encoding.UTF8.GetBytes(json);
 
         var properties = new BasicProperties
         {
             ContentType = "application/json",
-            DeliveryMode = DeliveryModes.Persistent // persistente
+            DeliveryMode = DeliveryModes.Persistent
         };
 
         await _channel.BasicPublishAsync(

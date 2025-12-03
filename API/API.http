@@ -22,3 +22,14 @@ Accept: application/json
 {
   "text": "Mensagem consumida pelo background"
 }
+
+### Enviar mensagem tipada (NewUserMessage)
+POST {{API_HostAddress}}/api/messages/user
+Content-Type: application/json
+Accept: application/json
+
+{
+  "id": "00000000-0000-0000-0000-000000000001",
+  "name": "Luiz Estudando Rabbit",
+  "email": "luiz@example.com"
+}

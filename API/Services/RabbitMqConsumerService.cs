@@ -48,7 +48,6 @@ public class RabbitMqConsumerService : BackgroundService, IRabbitMqConsumer
 
             try
             {
-                // tenta desserializar como NewUserMessage
                 var userMessage = JsonSerializer.Deserialize<NewUserMessage>(json);
 
                 if (userMessage is not null)

@@ -18,20 +18,20 @@ public class MessagesController : ControllerBase
     public record SendMessageRequest(string Text);
 
     [HttpPost]
-    public IActionResult Send([FromBody] SendMessageRequest request)
+    public async Task<IActionResult> SendAsync([FromBody] SendMessageRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Text))
         {
             return BadRequest("Text não pode ser vazio.");
         }
 
-        _producer.PublishAsync(request);
+        await _producer.PublishAsync(request);
 
         return Accepted(new { request.Text });
     }
 
     [HttpPost("user")]
-    public async Task<IActionResult> SendUser([FromBody] NewUserMessage message)
+    public async Task<IActionResult> SendUserAsync([FromBody] NewUserMessage message)
     {
         await _producer.PublishAsync(message);
 
